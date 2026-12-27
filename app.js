@@ -1,9 +1,16 @@
 const SUPABASE_URL = "https://wedfusjqakxohllvirtd.supabase.co";
+// Cole aqui a chave anon/publishable COMPLETA do Supabase (Project Settings > API)
 const SUPABASE_ANON_KEY = "sb_publishable_tO4_cuFWBMNODz7ZdIuF6g_psUCYgJ-";
 const TABLE = "registros_entregas";
-const CACHE_KEY = "controle_entregas_cache_v1";
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    flowType: "pkce",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
 
 const authScreen = document.getElementById("authScreen");
 const appScreen = document.getElementById("appScreen");
@@ -27,6 +34,7 @@ let modoAuth = "login";
 let usuarioAtual = null;
 let registrosCache = [];
 let periodoAtual = "dia";
+let carregandoId = null;
 
 document.getElementById("data").valueAsDate = new Date();
 
@@ -75,9 +83,11 @@ authForm.addEventListener("submit", async (e) => {
 });
 
 googleLoginBtn.addEventListener("click", async () => {
+  authMsg.textContent = "Redirecionando para o Google...";
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: window.location.origin + window.location.pathname },
+    options: { redirectTo },
   });
   if (error) authMsg.textContent = "Erro no Google: " + error.message;
 });
@@ -143,7 +153,6 @@ function renderizar() {
   document.getElementById("totalKmEntregas").textContent = `${m.km.toFixed(1)} km • ${m.entregas}`;
   document.getElementById("mediasResumo").textContent = `${moeda(m.mediaKm)} • ${moeda(m.mediaEntrega)}`;
 
-  // Resumo detalhado antes do total
   document.getElementById("gastoGasolina").textContent = moeda(m.gasolina);
   document.getElementById("gastoComida").textContent = moeda(m.comida);
   document.getElementById("gastoPedagio").textContent = moeda(m.pedagio);
@@ -188,19 +197,24 @@ function renderizar() {
 }
 
 async function carregarRegistros() {
-  if (!usuarioAtual) return;
-  const { data, error } = await supabaseClient
-    .from(TABLE)
-    .select("*")
-    .eq("user_id", usuarioAtual.id)
-    .order("data", { ascending: false });
+  if (!usuarioAtual || carregandoId === usuarioAtual.id) return;
+  carregandoId = usuarioAtual.id;
+  try {
+    const { data, error } = await supabaseClient
+      .from(TABLE)
+      .select("*")
+      .eq("user_id", usuarioAtual.id)
+      .order("data", { ascending: false });
 
-  if (error) {
-    alert("Erro ao carregar registros: " + error.message);
-    return;
+    if (error) {
+      alert("Erro ao carregar registros: " + error.message);
+      return;
+    }
+    registrosCache = data || [];
+    renderizar();
+  } finally {
+    carregandoId = null;
   }
-  registrosCache = data || [];
-  renderizar();
 }
 
 form.addEventListener("submit", async (e) => {
@@ -257,16 +271,32 @@ exportBtn.addEventListener("click", () => {
   a.click();
 });
 
-supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+function aplicarSessao(session) {
   usuarioAtual = session?.user || null;
   if (usuarioAtual) {
     authScreen.classList.add("hidden");
     appScreen.classList.remove("hidden");
     userEmailLabel.textContent = usuarioAtual.email;
-    await carregarRegistros();
+    carregarRegistros();
   } else {
     registrosCache = [];
     appScreen.classList.add("hidden");
     authScreen.classList.remove("hidden");
+  }
+}
+
+supabaseClient.auth.getSession().then(({ data }) => {
+  aplicarSessao(data.session);
+  if (window.location.search.includes("code=") || window.location.hash.includes("access_token=")) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+});
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
+    aplicarSessao(session);
+    if (event === "SIGNED_IN" && (window.location.search.includes("code=") || window.location.hash.includes("access_token="))) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   }
 });
