@@ -43,7 +43,6 @@
         <small id="userEmailLabel" class="user-email"></small>
       </div>
       <div class="topbar-actions">
-        <button id="exportCsvBtn" type="button" class="btn-secondary">Exportar CSV</button>
         <button id="logoutBtn" type="button" class="btn-secondary">Sair</button>
       </div>
     </header>
@@ -60,19 +59,19 @@
     <section class="cards">
       <article class="card highlight">
         <span>Lucro Líquido</span>
-        <strong id="totalLucro">R$ 0,00</strong>
+        <strong id="totalLucro">R\$ 0,00</strong>
       </article>
       <article class="card">
         <span>Ganho Bruto</span>
-        <strong id="totalBruto">R$ 0,00</strong>
+        <strong id="totalBruto">R\$ 0,00</strong>
       </article>
       <article class="card">
         <span>KM / Entregas</span>
         <strong id="totalKmEntregas">0.0 km • 0</strong>
       </article>
       <article class="card">
-        <span>Média R$/KM • R$/Entrega</span>
-        <strong id="mediasResumo">R$ 0,00 • R$ 0,00</strong>
+        <span>Média R\$/KM • R\$/Entrega</span>
+        <strong id="mediasResumo">R\$ 0,00 • R\$ 0,00</strong>
       </article>
     </section>
 
@@ -80,14 +79,14 @@
     <section class="panel gastos-breakdown">
       <h2>Resumo de Gastos do Período</h2>
       <div class="gastos-grid">
-        <div class="gasto-item"><span>Gasolina</span><strong id="gastoGasolina">R$ 0,00</strong></div>
-        <div class="gasto-item"><span>Comida</span><strong id="gastoComida">R$ 0,00</strong></div>
-        <div class="gasto-item"><span>Pedágio</span><strong id="gastoPedagio">R$ 0,00</strong></div>
-        <div class="gasto-item"><span>Outros</span><strong id="gastoOutros">R$ 0,00</strong></div>
+        <div class="gasto-item"><span>Gasolina</span><strong id="gastoGasolina">R\$ 0,00</strong></div>
+        <div class="gasto-item"><span>Comida</span><strong id="gastoComida">R\$ 0,00</strong></div>
+        <div class="gasto-item"><span>Pedágio</span><strong id="gastoPedagio">R\$ 0,00</strong></div>
+        <div class="gasto-item"><span>Outros</span><strong id="gastoOutros">R\$ 0,00</strong></div>
       </div>
       <div class="gasto-total-row">
         <span>Total Gasto</span>
-        <strong id="totalGastos">R$ 0,00</strong>
+        <strong id="totalGastos">R\$ 0,00</strong>
       </div>
     </section>
 
@@ -108,10 +107,10 @@
         </div>
         <p id="kmCalculadoPreview" class="item-details">KM rodados no dia: 0.0 km</p>
         <div class="form-row">
-          <label>Ganho Bruto (R$) <input type="number" id="bruto" step="0.01" min="0" required /></label>
+          <label>Ganho Bruto (R\$) <input type="number" id="bruto" step="0.01" min="0" required /></label>
           <label>Gasolina <input type="number" id="gasolina" step="0.01" min="0" value="0" /></label>
         </div>
-        <h3>Outros Gastos do Dia (R$)</h3>
+        <h3>Outros Gastos do Dia (R\$)</h3>
         <div class="form-row">
           <label>Comida <input type="number" id="comida" step="0.01" min="0" value="0" /></label>
           <label>Pedágio <input type="number" id="pedagio" step="0.01" min="0" value="0" /></label>
