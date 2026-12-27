@@ -5,110 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Entregas</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- TELA DE LOGIN / CADASTRO -->
-  <main id="authScreen" class="auth-wrap">
+  <!-- Tela de Login / Cadastro -->
+  <main id="authScreen" class="auth-container">
     <section class="panel auth-card">
       <div class="auth-tabs">
-        <button type="button" id="tabLogin" class="chip active">Entrar</button>
-        <button type="button" id="tabCadastro" class="chip">Criar conta</button>
+        <button id="tabLogin" type="button" class="chip active">Entrar</button>
+        <button id="tabCadastro" type="button" class="chip">Criar conta</button>
       </div>
 
       <h1 id="authTitle">Entrar na conta</h1>
-      <p id="authSubtitle" class="muted">Acesse seus registros de entregas e gastos.</p>
+      <p id="authSubtitle" class="auth-subtitle">Acesse seus registros de entregas e gastos.</p>
 
-      <form id="authForm">
-        <label>
-          E-mail
-          <input type="email" id="authEmail" required placeholder="voce@exemplo.com" />
+      <form id="authForm" class="auth-form">
+        <label>E-mail
+          <input type="email" id="authEmail" required placeholder="seu@email.com" />
         </label>
-        <label>
-          Senha
+        <label>Senha
           <input type="password" id="authSenha" required minlength="6" placeholder="Mínimo 6 caracteres" />
         </label>
-        <button type="submit" id="authSubmit" class="btn-primary">Entrar</button>
+        <button id="authSubmit" type="submit" class="btn-primary">Entrar</button>
       </form>
 
-      <div class="divider"><span>ou</span></div>
-
-      <button type="button" id="googleLoginBtn" class="btn-google">
-        Continuar com Google
-      </button>
-
+      <div class="auth-divider"><span>ou</span></div>
+      <button id="googleLoginBtn" type="button" class="btn-google">Continuar com Google</button>
       <p id="authMsg" class="auth-msg"></p>
     </section>
   </main>
 
-  <!-- TELA PRINCIPAL DO APP -->
-  <div id="appScreen" class="app hidden">
+  <!-- Aplicação Principal -->
+  <main id="appScreen" class="container hidden">
     <header class="topbar">
       <div>
         <h1>Controle de Entregas</h1>
-        <p id="userEmailLabel" class="muted">Carregando...</p>
+        <small id="userEmailLabel" class="user-email"></small>
       </div>
-      <button type="button" id="logoutBtn" class="btn-secondary">Sair</button>
+      <div class="topbar-actions">
+        <button id="exportCsvBtn" type="button" class="btn-secondary">Exportar CSV</button>
+        <button id="logoutBtn" type="button" class="btn-secondary">Sair</button>
+      </div>
     </header>
 
-    <!-- Filtro de Período + Comparativo -->
-    <section class="panel">
-      <div class="periodo-bar">
-        <button type="button" class="chip active" data-periodo="dia">Hoje</button>
-        <button type="button" class="chip" data-periodo="semana">7 dias</button>
-        <button type="button" class="chip" data-periodo="mes">Mês</button>
-        <button type="button" class="chip" data-periodo="tudo">Tudo</button>
-      </div>
-      <div id="comparativoBox" class="comparativo neutro">
-        Sem dados suficientes para comparar com o período anterior.
-      </div>
+    <!-- Filtros de Período -->
+    <section class="filters">
+      <button class="chip active" type="button" data-periodo="dia">Hoje</button>
+      <button class="chip" type="button" data-periodo="semana">7 dias</button>
+      <button class="chip" type="button" data-periodo="mes">Mês</button>
+      <button class="chip" type="button" data-periodo="tudo">Tudo</button>
     </section>
 
-    <!-- Resumo Geral -->
-    <section class="summary-grid">
-      <div class="card highlight">
+    <!-- Cards de Resumo -->
+    <section class="cards">
+      <article class="card highlight">
         <span>Lucro Líquido</span>
-        <strong id="totalLucro">R\$ 0,00</strong>
-      </div>
-      <div class="card">
-        <span>Ganhos (Bruto)</span>
-        <strong id="totalBruto">R\$ 0,00</strong>
-      </div>
-      <div class="card">
+        <strong id="totalLucro">R$ 0,00</strong>
+      </article>
+      <article class="card">
+        <span>Ganho Bruto</span>
+        <strong id="totalBruto">R$ 0,00</strong>
+      </article>
+      <article class="card">
         <span>KM / Entregas</span>
         <strong id="totalKmEntregas">0.0 km • 0</strong>
+      </article>
+      <article class="card">
+        <span>Média R$/KM • R$/Entrega</span>
+        <strong id="mediasResumo">R$ 0,00 • R$ 0,00</strong>
+      </article>
+    </section>
+
+    <!-- Detalhamento de Gastos -->
+    <section class="panel gastos-breakdown">
+      <h2>Resumo de Gastos do Período</h2>
+      <div class="gastos-grid">
+        <div class="gasto-item"><span>Gasolina</span><strong id="gastoGasolina">R$ 0,00</strong></div>
+        <div class="gasto-item"><span>Comida</span><strong id="gastoComida">R$ 0,00</strong></div>
+        <div class="gasto-item"><span>Pedágio</span><strong id="gastoPedagio">R$ 0,00</strong></div>
+        <div class="gasto-item"><span>Outros</span><strong id="gastoOutros">R$ 0,00</strong></div>
       </div>
-      <div class="card">
-        <span>R\$ / KM • R\$ / Entrega</span>
-        <strong id="mediasResumo">R\$ 0,00 • R\$ 0,00</strong>
+      <div class="gasto-total-row">
+        <span>Total Gasto</span>
+        <strong id="totalGastos">R$ 0,00</strong>
       </div>
     </section>
 
-    <!-- Resumo Detalhado de Gastos (antes do Total) -->
-    <section class="panel">
-      <h2>Resumo de Gastos</h2>
-      <div class="expense-breakdown">
-        <div class="expense-row">
-          <span>Gasolina</span>
-          <strong id="gastoGasolina">R\$ 0,00</strong>
-        </div>
-        <div class="expense-row">
-          <span>Comida</span>
-          <strong id="gastoComida">R\$ 0,00</strong>
-        </div>
-        <div class="expense-row">
-          <span>Pedágio</span>
-          <strong id="gastoPedagio">R\$ 0,00</strong>
-        </div>
-        <div class="expense-row">
-          <span>Outros</span>
-          <strong id="gastoOutros">R\$ 0,00</strong>
-        </div>
-        <div class="expense-total">
-          <span>Total Gasto</span>
-          <strong id="totalGastos" class="danger">R\$ 0,00</strong>
-        </div>
-      </div>
-    </section>
+    <!-- Comparativo com Período Anterior -->
+    <section id="comparativoBox" class="comparativo neutro"></section>
 
     <!-- Formulário -->
     <section class="panel">
@@ -116,37 +100,37 @@
       <form id="registroForm">
         <div class="form-row">
           <label>Data <input type="date" id="data" required /></label>
-          <label>KM Rodados <input type="number" id="km" step="0.1" min="0" required /></label>
-        </div>
-        <div class="form-row">
           <label>Qtd. Entregas <input type="number" id="entregas" min="0" required /></label>
-          <label>Ganho Bruto (R\$) <input type="number" id="bruto" step="0.01" min="0" required /></label>
         </div>
-        <h3>Gastos do Dia (R\$)</h3>
         <div class="form-row">
+          <label>KM Inicial <input type="number" id="kmInicial" step="0.1" min="0" placeholder="Ex: 45120.5" required /></label>
+          <label>KM Final <input type="number" id="kmFinal" step="0.1" min="0" placeholder="Ex: 45245.0" required /></label>
+        </div>
+        <p id="kmCalculadoPreview" class="item-details">KM rodados no dia: 0.0 km</p>
+        <div class="form-row">
+          <label>Ganho Bruto (R$) <input type="number" id="bruto" step="0.01" min="0" required /></label>
           <label>Gasolina <input type="number" id="gasolina" step="0.01" min="0" value="0" /></label>
+        </div>
+        <h3>Outros Gastos do Dia (R$)</h3>
+        <div class="form-row">
           <label>Comida <input type="number" id="comida" step="0.01" min="0" value="0" /></label>
+          <label>Pedágio <input type="number" id="pedagio" step="0.01" min="0" value="0" /></label>
         </div>
         <div class="form-row">
-          <label>Pedágio <input type="number" id="pedagio" step="0.01" min="0" value="0" /></label>
           <label>Outros <input type="number" id="outros" step="0.01" min="0" value="0" /></label>
+          <label>Observação <input type="text" id="obs" placeholder="Ex: chuva, pico de almoço..." /></label>
         </div>
-        <label>Observação <input type="text" id="obs" placeholder="Ex: chuva, pico de almoço..." /></label>
         <button type="submit" class="btn-primary">Salvar Registro</button>
       </form>
     </section>
 
     <!-- Histórico -->
     <section class="panel">
-      <div class="panel-header">
-        <h2>Histórico</h2>
-        <button id="exportCsvBtn" class="btn-secondary" type="button">Exportar CSV</button>
-      </div>
+      <h2>Histórico</h2>
       <div id="listaRegistros" class="lista"></div>
     </section>
-  </div>
+  </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
