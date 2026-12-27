@@ -1,5 +1,4 @@
 const SUPABASE_URL = "https://wedfusjqakxohllvirtd.supabase.co";
-// Cole aqui a chave anon/publishable COMPLETA do Supabase (Project Settings > API)
 const SUPABASE_ANON_KEY = "sb_publishable_tO4_cuFWBMNODz7ZdIuF6g_psUCYgJ-";
 const TABLE = "registros_entregas";
 
@@ -30,6 +29,10 @@ const listaEl = document.getElementById("listaRegistros");
 const exportBtn = document.getElementById("exportCsvBtn");
 const comparativoBox = document.getElementById("comparativoBox");
 
+const kmInicialInput = document.getElementById("kmInicial");
+const kmFinalInput = document.getElementById("kmFinal");
+const kmPreview = document.getElementById("kmCalculadoPreview");
+
 let modoAuth = "login";
 let usuarioAtual = null;
 let registrosCache = [];
@@ -41,6 +44,28 @@ document.getElementById("data").valueAsDate = new Date();
 const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const gastoTotal = (r) => Number(r.gasolina) + Number(r.comida) + Number(r.pedagio) + Number(r.outros);
 const lucroReg = (r) => Number(r.bruto) - gastoTotal(r);
+
+function atualizarPreviewKm() {
+  const ini = parseFloat(kmInicialInput.value) || 0;
+  const fim = parseFloat(kmFinalInput.value) || 0;
+  if (fim > 0 && fim < ini) {
+    kmPreview.textContent = "Atenção: KM Final menor que o KM Inicial.";
+    return;
+  }
+  const diff = fim > ini ? fim - ini : 0;
+  kmPreview.textContent = `KM rodados no dia: ${diff.toFixed(1)} km`;
+}
+
+function sugerirKmInicial() {
+  const comKmFinal = registrosCache.find((r) => r.km_final !== null && r.km_final !== undefined);
+  if (comKmFinal && !kmInicialInput.value) {
+    kmInicialInput.value = comKmFinal.km_final;
+    atualizarPreviewKm();
+  }
+}
+
+kmInicialInput.addEventListener("input", atualizarPreviewKm);
+kmFinalInput.addEventListener("input", atualizarPreviewKm);
 
 function setModoAuth(modo) {
   modoAuth = modo;
@@ -178,6 +203,7 @@ function renderizar() {
   listaEl.innerHTML = baseAtual.length
     ? baseAtual.map((r) => {
         const [y, m, d] = r.data.split("-");
+        const faixaKm = r.km_inicial != null && r.km_final != null ? ` (${r.km_inicial} → ${r.km_final})` : "";
         return `
           <div class="item">
             <div class="item-top">
@@ -185,7 +211,7 @@ function renderizar() {
               <span class="item-lucro">${moeda(lucroReg(r))}</span>
             </div>
             <div class="item-details">
-              KM: ${r.km} | Entregas: ${r.entregas} | Bruto: ${moeda(r.bruto)}<br>
+              KM: ${r.km}${faixaKm} | Entregas: ${r.entregas} | Bruto: ${moeda(r.bruto)}<br>
               Gasolina: ${moeda(r.gasolina)} | Comida: ${moeda(r.comida)} | Pedágio: ${moeda(r.pedagio)} | Outros: ${moeda(r.outros)}
               ${r.obs ? `<br>Obs: ${r.obs}` : ""}
             </div>
@@ -212,6 +238,7 @@ async function carregarRegistros() {
     }
     registrosCache = data || [];
     renderizar();
+    sugerirKmInicial();
   } finally {
     carregandoId = null;
   }
@@ -221,10 +248,19 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!usuarioAtual) return;
 
+  const kmInicial = parseFloat(kmInicialInput.value) || 0;
+  const kmFinal = parseFloat(kmFinalInput.value) || 0;
+
+  if (kmFinal < kmInicial) {
+    return alert("O KM Final não pode ser menor que o KM Inicial.");
+  }
+
   const novo = {
     user_id: usuarioAtual.id,
     data: document.getElementById("data").value,
-    km: parseFloat(document.getElementById("km").value) || 0,
+    km_inicial: kmInicial,
+    km_final: kmFinal,
+    km: Number((kmFinal - kmInicial).toFixed(1)),
     entregas: parseInt(document.getElementById("entregas").value, 10) || 0,
     bruto: parseFloat(document.getElementById("bruto").value) || 0,
     gasolina: parseFloat(document.getElementById("gasolina").value) || 0,
@@ -240,6 +276,7 @@ form.addEventListener("submit", async (e) => {
   form.reset();
   document.getElementById("data").valueAsDate = new Date();
   ["gasolina", "comida", "pedagio", "outros"].forEach((id) => (document.getElementById(id).value = 0));
+  atualizarPreviewKm();
   await carregarRegistros();
 });
 
@@ -260,9 +297,9 @@ document.querySelectorAll(".chip[data-periodo]").forEach((btn) => {
 
 exportBtn.addEventListener("click", () => {
   if (!registrosCache.length) return alert("Sem dados para exportar.");
-  const header = ["data,km,entregas,bruto,gasolina,comida,pedagio,outros,total_gasto,lucro,obs"];
+  const header = ["data,km_inicial,km_final,km,entregas,bruto,gasolina,comida,pedagio,outros,total_gasto,lucro,obs"];
   const rows = registrosCache.map((r) =>
-    [r.data, r.km, r.entregas, r.bruto, r.gasolina, r.comida, r.pedagio, r.outros, gastoTotal(r).toFixed(2), lucroReg(r).toFixed(2), `"${(r.obs || "").replaceAll('"', '""')}"`].join(",")
+    [r.data, r.km_inicial ?? "", r.km_final ?? "", r.km, r.entregas, r.bruto, r.gasolina, r.comida, r.pedagio, r.outros, gastoTotal(r).toFixed(2), lucroReg(r).toFixed(2), `"${(r.obs || "").replaceAll('"', '""')}"`].join(",")
   );
   const blob = new Blob([header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
