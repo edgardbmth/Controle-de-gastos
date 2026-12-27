@@ -26,7 +26,6 @@ const userEmailLabel = document.getElementById("userEmailLabel");
 
 const form = document.getElementById("registroForm");
 const listaEl = document.getElementById("listaRegistros");
-const exportBtn = document.getElementById("exportCsvBtn");
 const comparativoBox = document.getElementById("comparativoBox");
 
 const kmInicialInput = document.getElementById("kmInicial");
@@ -293,19 +292,6 @@ document.querySelectorAll(".chip[data-periodo]").forEach((btn) => {
     periodoAtual = btn.dataset.periodo;
     renderizar();
   });
-});
-
-exportBtn.addEventListener("click", () => {
-  if (!registrosCache.length) return alert("Sem dados para exportar.");
-  const header = ["data,km_inicial,km_final,km,entregas,bruto,gasolina,comida,pedagio,outros,total_gasto,lucro,obs"];
-  const rows = registrosCache.map((r) =>
-    [r.data, r.km_inicial ?? "", r.km_final ?? "", r.km, r.entregas, r.bruto, r.gasolina, r.comida, r.pedagio, r.outros, gastoTotal(r).toFixed(2), lucroReg(r).toFixed(2), `"${(r.obs || "").replaceAll('"', '""')}"`].join(",")
-  );
-  const blob = new Blob([header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "controle-entregas.csv";
-  a.click();
 });
 
 function aplicarSessao(session) {
